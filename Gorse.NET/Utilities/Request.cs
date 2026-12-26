@@ -12,9 +12,16 @@ public class RequestClient
 {
     private readonly RestClient _client;
 
-    public RequestClient(RestClient client)
+    private readonly bool _requireJson;
+
+    public RequestClient(RestClient client) : this(client, requireJson: false)
+    {
+    }
+
+    internal RequestClient(RestClient client, bool requireJson)
     {
         _client = client;
+        _requireJson = requireJson;
     }
 
     public RetType? Request<RetType, ReqType>(Method method, string resource, ReqType? req) where ReqType : class
@@ -64,7 +71,7 @@ public class RequestClient
         return request;
     }
 
-    private static RetType? ReadResponse<RetType>(RestResponse response)
+    private RetType? ReadResponse<RetType>(RestResponse response)
     {
         if (!response.IsSuccessStatusCode)
         {
@@ -77,11 +84,21 @@ public class RequestClient
         }
         if (string.IsNullOrWhiteSpace(response.Content))
         {
+            if (_requireJson)
+            {
+                throw new GorseException("Expected a JSON response body.", response.StatusCode);
+            }
             return default;
         }
         try
         {
-            return JsonSerializer.Deserialize<RetType>(response.Content);
+            var result = JsonSerializer.Deserialize<RetType>(response.Content);
+            // An empty Go slice may be encoded as JSON null.
+            if (_requireJson && result is null && !typeof(System.Collections.IList).IsAssignableFrom(typeof(RetType)))
+            {
+                throw new GorseException("Expected a non-null JSON result.", response.StatusCode);
+            }
+            return result;
         }
         catch (JsonException jsonEx)
         {

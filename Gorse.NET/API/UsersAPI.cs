@@ -1,4 +1,3 @@
-using System.Globalization;
 using Gorse.NET.Models;
 using RestSharp;
 
@@ -84,5 +83,5 @@ public partial class Gorse
     }
 
     private static string UsersResource(int n, string cursor) =>
-        "api/users" + Query(("n", n.ToString(CultureInfo.InvariantCulture)), ("cursor", cursor));
+        "api/users" + Page(n, cursor);
 }

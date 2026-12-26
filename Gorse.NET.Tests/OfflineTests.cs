@@ -135,6 +135,12 @@ public class OfflineTests
         handler.ResponseBody = "{\"Cursor\":\"\",\"Items\":[]}";
         await client.GetItemsAsync(10);
         Assert.That(handler.PathAndQuery, Is.EqualTo("/api/items?n=10"));
+        await client.GetItemsAsync(7, "a+b=");
+        Assert.That(handler.PathAndQuery, Is.EqualTo("/api/items?n=7&cursor=a%2Bb%3D"));
+
+        handler.ResponseBody = "{\"Cursor\":\"\",\"Users\":[]}";
+        await client.GetUsersAsync(5, "u/1");
+        Assert.That(handler.PathAndQuery, Is.EqualTo("/api/users?n=5&cursor=u%2F1"));
     }
 
     [Test]
@@ -181,6 +187,32 @@ public class OfflineTests
         Assert.That(
             async () => await client.GetItemNeighborsAsync("a", cancellationToken: cancellation.Token),
             Throws.InstanceOf<OperationCanceledException>());
+    }
+
+    [TestCase("")]
+    [TestCase("   ")]
+    public void BlankResponsesFailForObjectsAndLists(string body)
+    {
+        handler.ResponseBody = body;
+        Assert.Throws<GorseException>(() => client.GetItem("a"));
+        Assert.ThrowsAsync<GorseException>(() => client.GetItemNeighborsAsync("a"));
+    }
+
+    [Test]
+    public void UntypedTransportAcceptsBodylessSuccess()
+    {
+        handler.StatusCode = HttpStatusCode.NoContent;
+        handler.ResponseBody = "";
+        using var rest = new RestSharp.RestClient(httpClient, disposeHttpClient: false);
+        var transport = new RequestClient(rest);
+        Assert.That(transport.Request<object, object>(RestSharp.Method.Delete, "resource", null), Is.Null);
+    }
+
+    [Test]
+    public void NullReadinessIsNotAHealthStatus()
+    {
+        handler.ResponseBody = "null";
+        Assert.ThrowsAsync<GorseException>(() => client.GetReadinessAsync());
     }
 
     [Test]
