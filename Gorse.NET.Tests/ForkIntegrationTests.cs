@@ -51,8 +51,10 @@ public class ForkIntegrationTests
             var before = await client.GetItemNeighborsAsync(source, n: 50, category: "sdk-test");
             Assert.That(before.Select(score => score.Id), Does.Not.Contain(near));
 
-            // patch only the embedding: the title must survive, the stale key must go
             await client.PatchItemLabelsAsync(near, new Dictionary<string, object?> { ["embedding"] = Vector(0.501), ["title2"] = "added" });
+            var added = await client.GetItemAsync(near);
+            Assert.That(((JsonElement)added.Labels!).GetProperty("title2").GetString(), Is.EqualTo("added"));
+
             await client.PatchItemLabelsAsync(near, new Dictionary<string, object?> { ["title2"] = null });
             var patched = await client.GetItemAsync(near);
             var labels = (JsonElement)patched.Labels!;

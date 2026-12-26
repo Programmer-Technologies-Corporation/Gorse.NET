@@ -37,7 +37,7 @@ public partial class Gorse : IDisposable
         {
             _restClient.AddDefaultHeader("X-API-Key", apiKey);
         }
-        _client = new RequestClient(_restClient);
+        _client = new RequestClient(_restClient, requireJson: true);
     }
 
     public void Dispose()

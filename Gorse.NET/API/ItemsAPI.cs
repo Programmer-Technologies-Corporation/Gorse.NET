@@ -116,7 +116,7 @@ public partial class Gorse
     }
 
     private static string ItemsResource(int n, string cursor) =>
-        "api/items" + Query(("n", n.ToString(CultureInfo.InvariantCulture)), ("cursor", cursor));
+        "api/items" + Page(n, cursor);
 
     private static string SearchItemsResource(string query, int n) =>
         "api/items" + Query(("q", query), ("n", n.ToString(CultureInfo.InvariantCulture)));
